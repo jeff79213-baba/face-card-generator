@@ -106,17 +106,15 @@
     }
     .camera-ui .btn-capture {
       pointer-events: auto;
-      width: 72px; height: 72px; border-radius: 50%;
-      border: 4px solid #ffd700; background: rgba(201,169,78,0.2);
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-      transition: transform 0.15s;
+      padding: 14px 48px; border: 2px solid #ffd700; border-radius: 50px;
+      background: linear-gradient(135deg, #c9a94e, #a08030);
+      color: #0a0a0a; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+      letter-spacing: 2px; transition: transform 0.2s, opacity 0.2s;
     }
-    .camera-ui .btn-capture:active { transform: scale(0.9); }
-    .camera-ui .btn-capture .inner {
-      width: 56px; height: 56px; border-radius: 50%;
-      background: #ffd700; transition: background 0.2s;
+    .camera-ui .btn-capture:active { transform: scale(0.95); }
+    .camera-ui .btn-capture:disabled {
+      opacity: 0.35; cursor: default;
     }
-    .camera-ui .btn-capture:disabled .inner { background: #555; }
 
     #capturePreview {
       display: none; position: absolute; top: 0; left: 0;
@@ -351,9 +349,7 @@
     <canvas id="capturePreview"></canvas>
     <div class="camera-ui" id="cameraUI">
       <div class="hint" id="cameraHint">想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦</div>
-      <button class="btn-capture" id="btnCapture" disabled>
-        <div class="inner"></div>
-      </button>
+      <button class="btn-capture" id="btnCapture">📸 拍照</button>
     </div>
     <div class="camera-ui confirm-ui" id="confirmUI" style="display:none;">
       <div class="hint" style="color:#ffd700;">就是這個表情！<br>準備好揭開你的天命了嗎？</div>
@@ -782,7 +778,6 @@ async function startCamera() {
 
     welcomeScreen.style.display = 'none';
     cameraScreen.style.display = 'block';
-    btnCapture.disabled = false;
 
     startDetectionLoop();
   } catch (e) {
@@ -821,14 +816,15 @@ function startDetectionLoop() {
         ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
         ctx.shadowBlur = 0;
 
-        cameraHint.innerHTML = '✨ 感受到你的自信了！<br>按下按鈕，揭開你的天命戰卡 ✦';
-        btnCapture.disabled = false;
+        cameraHint.innerHTML = '✨ 已偵測到臉部！<br>按下拍照按鈕 ✦';
+        btnCapture.innerHTML = '📸 拍照';
 
         // Store latest features
         currentFeatures = extractFeatures(det);
       } else {
         cameraHint.innerHTML = '想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦';
-        btnCapture.disabled = true;
+        btnCapture.innerHTML = '📸 拍照';
+        currentFeatures = null;
       }
     } catch (e) {
       // silent
@@ -837,10 +833,6 @@ function startDetectionLoop() {
 }
 
 function captureFrame() {
-  if (!currentFeatures) {
-    showStatus('尚未偵測到臉部，請面對鏡頭', true);
-    return;
-  }
   // Freeze video frame to preview canvas
   capturePreview.width = video.videoWidth || 640;
   capturePreview.height = video.videoHeight || 480;
@@ -857,8 +849,8 @@ function captureFrame() {
 }
 
 function confirmCapture() {
-  if (!currentFeatures) return;
-  const card = generateCard(currentFeatures);
+  const features = currentFeatures || generateRandomFeatures();
+  const card = generateCard(features);
   showCardScreen(card);
 }
 
