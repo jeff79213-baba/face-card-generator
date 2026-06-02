@@ -48,6 +48,36 @@
     }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
+    /* ── Welcome ── */
+    #welcomeScreen {
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 30px 24px; text-align: center;
+      background: radial-gradient(ellipse at center, #1a0a00, #0a0a0a);
+    }
+    #welcomeScreen .welcome-icon { font-size: 4rem; margin-bottom: 16px; }
+    #welcomeScreen h1 {
+      font-size: 2.2rem; color: #ffd700; margin-bottom: 12px;
+      text-shadow: 0 0 30px rgba(255,215,0,0.3);
+      letter-spacing: 4px;
+    }
+    #welcomeScreen .welcome-question {
+      font-size: 1.3rem; color: #e8d5b7; margin-bottom: 8px;
+      line-height: 1.6;
+    }
+    #welcomeScreen .welcome-sub {
+      font-size: 0.9rem; color: #a08060; margin-bottom: 40px;
+      max-width: 300px;
+    }
+    #welcomeScreen .btn-start {
+      padding: 16px 60px; border: 2px solid #c9a94e; border-radius: 50px;
+      background: linear-gradient(135deg, #c9a94e, #a08030);
+      color: #0a0a0a; font-size: 1.2rem; font-weight: bold; cursor: pointer;
+      letter-spacing: 3px; transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 0 30px rgba(201,169,78,0.2);
+    }
+    #welcomeScreen .btn-start:active { transform: scale(0.95); }
+    #welcomeScreen .btn-start:hover { box-shadow: 0 0 40px rgba(201,169,78,0.4); }
+
     /* ── Camera ── */
     #cameraScreen { display: none; position: relative; }
     #cameraScreen video {
@@ -87,6 +117,29 @@
       background: #ffd700; transition: background 0.2s;
     }
     .camera-ui .btn-capture:disabled .inner { background: #555; }
+
+    #capturePreview {
+      display: none; position: absolute; top: 0; left: 0;
+      width: 100%; height: 100dvh; object-fit: cover;
+    }
+    .confirm-ui {
+      pointer-events: auto;
+    }
+    .confirm-ui .btn-confirm {
+      pointer-events: auto;
+      padding: 14px 44px; border: 2px solid #ffd700; border-radius: 50px;
+      background: linear-gradient(135deg, #c9a94e, #a08030);
+      color: #0a0a0a; font-size: 1.1rem; font-weight: bold; cursor: pointer;
+      letter-spacing: 2px; transition: transform 0.2s;
+    }
+    .confirm-ui .btn-confirm:active { transform: scale(0.95); }
+    .confirm-ui .btn-retake-camera {
+      pointer-events: auto;
+      display: block; margin: 12px auto 0;
+      background: transparent; border: none;
+      color: #a08060; font-size: 0.9rem; cursor: pointer;
+      text-decoration: underline;
+    }
 
     /* ── Card Result ── */
     #cardScreen {
@@ -281,16 +334,33 @@
     <div class="progress-text" id="progressText">正在載入 AI 模型...</div>
   </div>
 
+  <!-- ═══════ WELCOME ═══════ -->
+  <div id="welcomeScreen">
+    <div class="welcome-icon">⚔️</div>
+    <h1>天命戰卡</h1>
+    <div class="welcome-question">你想要了解你的天命嗎？</div>
+    <div class="welcome-sub">AI 將透過你的面容，洞悉你隱藏的力量<br>為你召喚專屬的守護獸</div>
+    <button class="btn-start" id="btnStart">我準備好了</button>
+  </div>
+
   <!-- ═══════ CAMERA ═══════ -->
   <div id="cameraScreen">
     <video id="video" autoplay playsinline muted></video>
     <canvas id="cameraOverlay"></canvas>
     <div id="faceBox"></div>
-    <div class="camera-ui">
+    <canvas id="capturePreview"></canvas>
+    <div class="camera-ui" id="cameraUI">
       <div class="hint" id="cameraHint">想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦</div>
       <button class="btn-capture" id="btnCapture" disabled>
         <div class="inner"></div>
       </button>
+    </div>
+    <div class="camera-ui confirm-ui" id="confirmUI" style="display:none;">
+      <div class="hint" style="color:#ffd700;">就是這個表情！<br>準備好揭開你的天命了嗎？</div>
+      <button class="btn-confirm" id="btnConfirm">
+        <span>⚔️ 生成戰卡</span>
+      </button>
+      <button class="btn-retake-camera" id="btnRetakeCamera">⟳ 重拍</button>
     </div>
   </div>
 
@@ -405,12 +475,19 @@ let modelsLoaded = false;
 
 const $ = id => document.getElementById(id);
 const loadingScreen = $('loadingScreen');
+const welcomeScreen = $('welcomeScreen');
 const cameraScreen = $('cameraScreen');
 const cardScreen = $('cardScreen');
 const video = $('video');
 const overlay = $('cameraOverlay');
 const faceBox = $('faceBox');
+const capturePreview = $('capturePreview');
+const cameraUI = $('cameraUI');
+const confirmUI = $('confirmUI');
 const btnCapture = $('btnCapture');
+const btnConfirm = $('btnConfirm');
+const btnRetakeCamera = $('btnRetakeCamera');
+const btnStart = $('btnStart');
 const cameraHint = $('cameraHint');
 const cardDisplay = $('cardDisplay');
 const progressBar = $('progressBar');
@@ -758,13 +835,40 @@ function startDetectionLoop() {
   }, 500);
 }
 
-function captureCard() {
+function captureFrame() {
   if (!currentFeatures) {
     showStatus('尚未偵測到臉部，請面對鏡頭', true);
     return;
   }
+  // Freeze video frame to preview canvas
+  capturePreview.width = video.videoWidth || 640;
+  capturePreview.height = video.videoHeight || 480;
+  const pctx = capturePreview.getContext('2d');
+  pctx.drawImage(video, 0, 0, capturePreview.width, capturePreview.height);
+  capturePreview.style.display = 'block';
+
+  // Stop detection loop but keep video streaming
+  if (detectionInterval) { clearInterval(detectionInterval); detectionInterval = null; }
+
+  // Switch UI
+  cameraUI.style.display = 'none';
+  confirmUI.style.display = 'block';
+}
+
+function confirmCapture() {
+  if (!currentFeatures) return;
   const card = generateCard(currentFeatures);
   showCardScreen(card);
+}
+
+function retakeCapture() {
+  // Hide preview, restart detection
+  capturePreview.style.display = 'none';
+  confirmUI.style.display = 'none';
+  cameraUI.style.display = 'block';
+  btnCapture.disabled = true;
+  cameraHint.innerHTML = '想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦';
+  startDetectionLoop();
 }
 
 function showCardScreen(card) {
@@ -795,6 +899,11 @@ function showFallbackCard() {
   renderCard(card);
   cameraScreen.style.display = 'none';
   cardScreen.style.display = 'block';
+}
+
+function showWelcomeScreen() {
+  loadingScreen.style.display = 'none';
+  welcomeScreen.style.display = 'flex';
 }
 
 // ═══════════════════════════════════════════
@@ -830,7 +939,7 @@ async function init() {
 
     modelsLoaded = true;
     setProgress(100, 'AI 模型載入完成！');
-    setTimeout(startCamera, 300);
+    setTimeout(showWelcomeScreen, 300);
   } catch (e) {
     setProgress(100, '準備為你揭開命運...');
     setTimeout(() => {
@@ -844,18 +953,15 @@ async function init() {
 //  EVENTS
 // ═══════════════════════════════════════════
 
-btnCapture.addEventListener('click', captureCard);
+btnCapture.addEventListener('click', captureFrame);
+btnConfirm.addEventListener('click', confirmCapture);
+btnRetakeCamera.addEventListener('click', retakeCapture);
+btnStart.addEventListener('click', startCamera);
 $('btnDownload').addEventListener('click', downloadCard);
 
 $('btnRetake').addEventListener('click', () => {
   cardScreen.style.display = 'none';
-  if (modelsLoaded) {
-    startCamera();
-  } else {
-    loadingScreen.style.display = 'block';
-    setProgress(0, '重新載入中...');
-    init();
-  }
+  welcomeScreen.style.display = 'flex';
 });
 
 // Start
