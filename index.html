@@ -78,62 +78,36 @@
     #welcomeScreen .btn-start:active { transform: scale(0.95); }
     #welcomeScreen .btn-start:hover { box-shadow: 0 0 40px rgba(201,169,78,0.4); }
 
-    /* ── Camera ── */
-    #cameraScreen { display: none; position: relative; height: 100dvh; }
-    #cameraScreen video {
-      width: 100%; height: 100dvh; object-fit: cover;
-      position: absolute; top: 0; left: 0;
+    /* ── Photo ── */
+    #photoScreen {
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 24px; text-align: center;
+      background: radial-gradient(ellipse at center, #1a0a00, #0a0a0a);
     }
-    #cameraOverlay {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100dvh;
-      pointer-events: none;
+    #photoScreen .photo-label {
+      font-size: 1rem; color: #c9a94e; margin-bottom: 16px;
+      letter-spacing: 2px;
     }
-    #faceBox {
-      position: absolute; border: 2px solid #ffd700;
-      box-shadow: 0 0 20px rgba(255,215,0,0.3);
-      border-radius: 8px; display: none;
-      pointer-events: none;
+    #photoScreen .photo-wrap {
+      width: 100%; max-width: 340px; border-radius: 12px;
+      border: 2px solid #c9a94e; overflow: hidden;
+      background: #000; margin-bottom: 20px;
     }
-    .camera-ui {
-      position: absolute; bottom: 0; left: 0; width: 100%;
-      padding: 30px 20px 40px;
-      background: linear-gradient(transparent, rgba(0,0,0,0.8));
-      text-align: center; pointer-events: none;
+    #photoScreen .photo-wrap img {
+      width: 100%; display: block;
     }
-    .camera-ui .hint {
-      color: #ffd700; font-size: 0.95rem; margin-bottom: 12px;
-      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    #photoScreen .photo-status {
+      font-size: 0.9rem; color: #a08060; margin-bottom: 20px;
     }
-    .camera-ui .btn-capture {
-      pointer-events: auto;
+    #photoScreen .btn-confirm-photo {
       padding: 14px 48px; border: 2px solid #ffd700; border-radius: 50px;
       background: linear-gradient(135deg, #c9a94e, #a08030);
       color: #0a0a0a; font-size: 1.1rem; font-weight: bold; cursor: pointer;
-      letter-spacing: 2px; transition: transform 0.2s, opacity 0.2s;
+      letter-spacing: 2px; transition: transform 0.2s; margin-bottom: 12px;
     }
-    .camera-ui .btn-capture:active { transform: scale(0.95); }
-    .camera-ui .btn-capture:disabled {
-      opacity: 0.35; cursor: default;
-    }
-
-    #capturePreview {
-      display: none; position: absolute; top: 0; left: 0;
-      width: 100%; height: 100dvh; object-fit: cover;
-    }
-    .confirm-ui {
-      pointer-events: auto;
-    }
-    .confirm-ui .btn-confirm {
-      pointer-events: auto;
-      padding: 14px 44px; border: 2px solid #ffd700; border-radius: 50px;
-      background: linear-gradient(135deg, #c9a94e, #a08030);
-      color: #0a0a0a; font-size: 1.1rem; font-weight: bold; cursor: pointer;
-      letter-spacing: 2px; transition: transform 0.2s;
-    }
-    .confirm-ui .btn-confirm:active { transform: scale(0.95); }
-    .confirm-ui .btn-retake-camera {
-      pointer-events: auto;
-      display: block; margin: 12px auto 0;
+    #photoScreen .btn-confirm-photo:active { transform: scale(0.95); }
+    #photoScreen .btn-confirm-photo:disabled { opacity: 0.35; cursor: default; }
+    #photoScreen .btn-retake-photo {
       background: transparent; border: none;
       color: #a08060; font-size: 0.9rem; cursor: pointer;
       text-decoration: underline;
@@ -341,23 +315,16 @@
     <button class="btn-start" id="btnStart">我準備好了</button>
   </div>
 
-  <!-- ═══════ CAMERA ═══════ -->
-  <div id="cameraScreen">
-    <video id="video" autoplay playsinline muted></video>
-    <canvas id="cameraOverlay"></canvas>
-    <div id="faceBox"></div>
-    <canvas id="capturePreview"></canvas>
-    <div class="camera-ui" id="cameraUI">
-      <div class="hint" id="cameraHint">想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦</div>
-      <button class="btn-capture" id="btnCapture">📸 拍照</button>
+  <!-- ═══════ PHOTO ═══════ -->
+  <input type="file" id="photoInput" accept="image/*" capture="user" style="display:none;">
+  <div id="photoScreen">
+    <div class="photo-label">📸 你的自拍照</div>
+    <div class="photo-wrap">
+      <img id="photoPreview" src="" alt="預覽">
     </div>
-    <div class="camera-ui confirm-ui" id="confirmUI" style="display:none;">
-      <div class="hint" style="color:#ffd700;">就是這個表情！<br>準備好揭開你的天命了嗎？</div>
-      <button class="btn-confirm" id="btnConfirm">
-        <span>⚔️ 生成戰卡</span>
-      </button>
-      <button class="btn-retake-camera" id="btnRetakeCamera">⟳ 重拍</button>
-    </div>
+    <div class="photo-status" id="photoStatus"></div>
+    <button class="btn-confirm-photo" id="btnConfirmPhoto" disabled>⚔️ 生成戰卡</button>
+    <button class="btn-retake-photo" id="btnRetakePhoto">⟳ 重新拍照</button>
   </div>
 
   <!-- ═══════ CARD RESULT ═══════ -->
@@ -461,8 +428,7 @@ const STAT_LABELS = [
 
 let currentFeatures = null;
 let currentCard = null;
-let detectionInterval = null;
-let videoStream = null;
+let currentPhotoBlob = null;
 let modelsLoaded = false;
 
 // ═══════════════════════════════════════════
@@ -472,19 +438,14 @@ let modelsLoaded = false;
 const $ = id => document.getElementById(id);
 const loadingScreen = $('loadingScreen');
 const welcomeScreen = $('welcomeScreen');
-const cameraScreen = $('cameraScreen');
+const photoScreen = $('photoScreen');
 const cardScreen = $('cardScreen');
-const video = $('video');
-const overlay = $('cameraOverlay');
-const faceBox = $('faceBox');
-const capturePreview = $('capturePreview');
-const cameraUI = $('cameraUI');
-const confirmUI = $('confirmUI');
-const btnCapture = $('btnCapture');
-const btnConfirm = $('btnConfirm');
-const btnRetakeCamera = $('btnRetakeCamera');
+const photoInput = $('photoInput');
+const photoPreview = $('photoPreview');
+const photoStatus = $('photoStatus');
+const btnConfirmPhoto = $('btnConfirmPhoto');
+const btnRetakePhoto = $('btnRetakePhoto');
 const btnStart = $('btnStart');
-const cameraHint = $('cameraHint');
 const cardDisplay = $('cardDisplay');
 const progressBar = $('progressBar');
 const progressText = $('progressText');
@@ -761,118 +722,72 @@ async function downloadCard() {
 }
 
 // ═══════════════════════════════════════════
-//  CAMERA & DETECTION
+//  PHOTO HANDLING
 // ═══════════════════════════════════════════
 
-async function startCamera() {
-  try {
-    videoStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false,
-    });
-    video.srcObject = videoStream;
-    await video.play();
-
-    overlay.width = video.videoWidth || 640;
-    overlay.height = video.videoHeight || 480;
-
-    welcomeScreen.style.display = 'none';
-    cameraScreen.style.display = 'block';
-
-    startDetectionLoop();
-  } catch (e) {
-    welcomeScreen.style.display = 'none';
-    loadingScreen.style.display = 'none';
-    showStatus('準備為你揭開命運...', false);
-    setTimeout(showFallbackCard, 800);
-  }
+function openCamera() {
+  // Trigger native camera — welcome stays visible until photo taken
+  photoInput.click();
 }
 
-function startDetectionLoop() {
-  if (detectionInterval) clearInterval(detectionInterval);
+function onPhotoTaken(event) {
+  const file = event.target.files[0];
+  if (!file) return;
 
-  detectionInterval = setInterval(async () => {
-    if (!modelsLoaded || !video.videoWidth) return;
+  welcomeScreen.style.display = 'none';
+  currentPhotoBlob = file;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    photoPreview.src = e.target.result;
+    photoScreen.style.display = 'flex';
+    photoStatus.textContent = '🔍 正在分析你的面容...';
+    btnConfirmPhoto.disabled = true;
+
+    // Wait for image to load, then analyze
+    await new Promise(r => { photoPreview.onload = r; });
+
     try {
       const detections = await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 }))
+        .detectAllFaces(photoPreview, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 }))
         .withFaceLandmarks()
         .withFaceExpressions();
 
-      const ctx = overlay.getContext('2d');
-      ctx.clearRect(0, 0, overlay.width, overlay.height);
-
       if (detections.length > 0) {
-        const det = detections[0];
-        const box = det.detection.box;
-        const scaleX = overlay.width / video.videoWidth;
-        const scaleY = overlay.height / video.videoHeight;
-
-        // Draw face box
-        ctx.strokeStyle = '#ffd700';
-        ctx.lineWidth = 2;
-        ctx.shadowColor = 'rgba(255,215,0,0.3)';
-        ctx.shadowBlur = 10;
-        ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
-        ctx.shadowBlur = 0;
-
-        cameraHint.innerHTML = '✨ 已偵測到臉部！<br>按下拍照按鈕 ✦';
-        btnCapture.innerHTML = '📸 拍照';
-
-        // Store latest features
-        currentFeatures = extractFeatures(det);
+        currentFeatures = extractFeatures(detections[0]);
+        photoStatus.textContent = '✨ 面容分析完成！按下按鈕揭開天命';
+        btnConfirmPhoto.disabled = false;
       } else {
-        cameraHint.innerHTML = '想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦';
-        btnCapture.innerHTML = '📸 拍照';
         currentFeatures = null;
+        photoStatus.textContent = '⚠️ 未偵測到臉部，仍可產生隨機戰卡';
+        btnConfirmPhoto.disabled = false;
       }
-    } catch (e) {
-      // silent
+    } catch (err) {
+      currentFeatures = null;
+      photoStatus.textContent = '⚠️ 分析時發生錯誤，仍可產生隨機戰卡';
+      btnConfirmPhoto.disabled = false;
     }
-  }, 500);
+  };
+  reader.readAsDataURL(file);
 }
 
-function captureFrame() {
-  // Freeze video frame to preview canvas
-  capturePreview.width = video.videoWidth || 640;
-  capturePreview.height = video.videoHeight || 480;
-  const pctx = capturePreview.getContext('2d');
-  pctx.drawImage(video, 0, 0, capturePreview.width, capturePreview.height);
-  capturePreview.style.display = 'block';
-
-  // Stop detection loop but keep video streaming
-  if (detectionInterval) { clearInterval(detectionInterval); detectionInterval = null; }
-
-  // Switch UI
-  cameraUI.style.display = 'none';
-  confirmUI.style.display = 'block';
-}
-
-function confirmCapture() {
+function proceedToCard() {
   const features = currentFeatures || generateRandomFeatures();
   const card = generateCard(features);
-  showCardScreen(card);
-}
-
-function retakeCapture() {
-  // Hide preview, restart detection
-  capturePreview.style.display = 'none';
-  confirmUI.style.display = 'none';
-  cameraUI.style.display = 'block';
-  btnCapture.disabled = true;
-  cameraHint.innerHTML = '想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦';
-  startDetectionLoop();
-}
-
-function showCardScreen(card) {
   renderCard(card);
-  stopCamera();
-  cameraScreen.style.display = 'none';
+  photoScreen.style.display = 'none';
   cardScreen.style.display = 'block';
 }
 
+function retakePhoto() {
+  photoPreview.src = '';
+  photoScreen.style.display = 'none';
+  welcomeScreen.style.display = 'flex';
+  currentFeatures = null;
+  currentPhotoBlob = null;
+}
+
 // ═══════════════════════════════════════════
-//  RANDOM FALLBACK (camera unavailable)
+//  RANDOM FALLBACK (face analysis failed)
 // ═══════════════════════════════════════════
 
 function generateRandomFeatures() {
@@ -890,26 +805,14 @@ function showFallbackCard() {
   const features = generateRandomFeatures();
   const card = generateCard(features);
   renderCard(card);
-  cameraScreen.style.display = 'none';
+  photoScreen.style.display = 'none';
+  welcomeScreen.style.display = 'none';
   cardScreen.style.display = 'block';
 }
 
 function showWelcomeScreen() {
   loadingScreen.style.display = 'none';
   welcomeScreen.style.display = 'flex';
-}
-
-// ═══════════════════════════════════════════
-//  STOP CAMERA
-// ═══════════════════════════════════════════
-
-function stopCamera() {
-  if (detectionInterval) { clearInterval(detectionInterval); detectionInterval = null; }
-  if (videoStream) {
-    videoStream.getTracks().forEach(t => t.stop());
-    videoStream = null;
-  }
-  video.srcObject = null;
 }
 
 // ═══════════════════════════════════════════
@@ -946,10 +849,10 @@ async function init() {
 //  EVENTS
 // ═══════════════════════════════════════════
 
-btnCapture.addEventListener('click', captureFrame);
-btnConfirm.addEventListener('click', confirmCapture);
-btnRetakeCamera.addEventListener('click', retakeCapture);
-btnStart.addEventListener('click', startCamera);
+photoInput.addEventListener('change', onPhotoTaken);
+btnConfirmPhoto.addEventListener('click', proceedToCard);
+btnRetakePhoto.addEventListener('click', retakePhoto);
+btnStart.addEventListener('click', openCamera);
 $('btnDownload').addEventListener('click', downloadCard);
 
 $('btnRetake').addEventListener('click', () => {
