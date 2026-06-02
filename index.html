@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AI 天命戰卡</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background: #0a0a0a;
+      color: #e8d5b7;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+    .container {
+      width: 100%;
+      max-width: 420px;
+      min-height: 100dvh;
+      position: relative;
+    }
+
+    /* ── Loading ── */
+    #loadingScreen {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 100dvh; padding: 20px; text-align: center;
+      background: radial-gradient(ellipse at center, #1a0a00, #0a0a0a);
+    }
+    #loadingScreen h1 {
+      font-size: 2rem; color: #c9a94e; margin-bottom: 8px;
+      text-shadow: 0 0 20px rgba(201,169,78,0.3);
+    }
+    #loadingScreen p { color: #a08060; font-size: 0.9rem; margin-bottom: 30px; }
+    .progress-wrap {
+      width: 260px; height: 6px; background: #2a1a0a; border-radius: 3px; overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-bar {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #c9a94e, #ffd700);
+      border-radius: 3px; transition: width 0.3s;
+    }
+    .progress-text { font-size: 0.8rem; color: #806040; }
+    .loading-deco {
+      font-size: 3rem; margin-bottom: 20px; animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* ── Camera ── */
+    #cameraScreen { display: none; position: relative; }
+    #cameraScreen video {
+      width: 100%; height: 100dvh; object-fit: cover;
+      position: absolute; top: 0; left: 0;
+    }
+    #cameraOverlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100dvh;
+      pointer-events: none;
+    }
+    #faceBox {
+      position: absolute; border: 2px solid #ffd700;
+      box-shadow: 0 0 20px rgba(255,215,0,0.3);
+      border-radius: 8px; display: none;
+      pointer-events: none;
+    }
+    .camera-ui {
+      position: absolute; bottom: 0; left: 0; width: 100%;
+      padding: 30px 20px 40px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      text-align: center; pointer-events: none;
+    }
+    .camera-ui .hint {
+      color: #ffd700; font-size: 0.95rem; margin-bottom: 12px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+    .camera-ui .btn-capture {
+      pointer-events: auto;
+      width: 72px; height: 72px; border-radius: 50%;
+      border: 4px solid #ffd700; background: rgba(201,169,78,0.2);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      transition: transform 0.15s;
+    }
+    .camera-ui .btn-capture:active { transform: scale(0.9); }
+    .camera-ui .btn-capture .inner {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: #ffd700; transition: background 0.2s;
+    }
+    .camera-ui .btn-capture:disabled .inner { background: #555; }
+
+    /* ── Card Result ── */
+    #cardScreen {
+      display: none;
+      background: radial-gradient(ellipse at center, #1a0a00, #0a0a0a);
+      min-height: 100dvh; padding: 20px;
+    }
+    .card-scroll {
+      max-height: calc(100dvh - 100px); overflow-y: auto;
+      padding-right: 4px;
+    }
+    .card-scroll::-webkit-scrollbar { width: 3px; }
+    .card-scroll::-webkit-scrollbar-thumb { background: #c9a94e; border-radius: 2px; }
+
+    /* ── The Card ── */
+    #cardDisplay {
+      background: linear-gradient(145deg, #1e1208, #2a1a0a, #1e1208);
+      border: 2px solid #c9a94e;
+      border-radius: 16px;
+      padding: 20px 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(201,169,78,0.15);
+    }
+    #cardDisplay::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 40px,
+        rgba(201,169,78,0.02) 40px, rgba(201,169,78,0.02) 41px
+      );
+      pointer-events: none;
+    }
+
+    .card-header {
+      text-align: center; position: relative; z-index: 1;
+    }
+    .card-header .title-icon { font-size: 1.4rem; }
+    .card-header h2 {
+      font-size: 1.5rem; color: #ffd700; margin: 4px 0 2px;
+      text-shadow: 0 0 15px rgba(255,215,0,0.3);
+      letter-spacing: 2px;
+    }
+    .card-header .subtitle {
+      font-size: 0.85rem; color: #c9a94e; opacity: 0.7;
+    }
+
+    .card-divider {
+      height: 1px; background: linear-gradient(90deg, transparent, #c9a94e, transparent);
+      margin: 14px 0; position: relative; z-index: 1;
+    }
+
+    .card-body {
+      display: flex; gap: 14px; position: relative; z-index: 1;
+    }
+    .zodiac-medallion {
+      flex-shrink: 0; width: 100px; height: 100px;
+      border-radius: 50%;
+      border: 3px solid #c9a94e;
+      background: radial-gradient(circle at 35% 35%, #3a2a0a, #1a0a00);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 20px rgba(201,169,78,0.2), inset 0 0 30px rgba(0,0,0,0.5);
+      position: relative;
+    }
+    .zodiac-medallion .zodiac-emoji { font-size: 2.6rem; line-height: 1; }
+    .zodiac-medallion .zodiac-label {
+      font-size: 0.65rem; color: #c9a94e; margin-top: 2px;
+      letter-spacing: 1px;
+    }
+    .zodiac-medallion .armor-deco {
+      position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(201,169,78,0.2);
+      box-shadow: inset 0 0 10px rgba(201,169,78,0.1);
+    }
+    .medallion-corner {
+      position: absolute; font-size: 0.8rem;
+      text-shadow: 0 0 6px rgba(201,169,78,0.5);
+    }
+    .medallion-corner.tl { top: -2px; left: 6px; }
+    .medallion-corner.tr { top: -2px; right: 6px; }
+    .medallion-corner.bl { bottom: -2px; left: 6px; }
+    .medallion-corner.br { bottom: -2px; right: 6px; }
+
+    .card-info {
+      flex: 1; min-width: 0;
+    }
+    .card-info .info-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 0;
+    }
+    .card-info .info-label { font-size: 0.8rem; color: #a08060; }
+    .card-info .info-value {
+      font-size: 0.95rem; color: #ffd700; font-weight: bold;
+    }
+    .card-info .info-value .attr-badge {
+      display: inline-block; padding: 1px 10px; border-radius: 10px;
+      font-size: 0.85rem; background: rgba(201,169,78,0.2);
+      border: 1px solid rgba(201,169,78,0.3);
+    }
+
+    .skills-section { position: relative; z-index: 1; }
+    .skills-section h3 {
+      font-size: 0.85rem; color: #c9a94e; margin-bottom: 8px;
+      text-align: center; letter-spacing: 3px;
+    }
+    .skill-item {
+      background: rgba(201,169,78,0.05); border: 1px solid rgba(201,169,78,0.1);
+      border-radius: 8px; padding: 8px 12px; margin-bottom: 6px;
+    }
+    .skill-item .skill-name {
+      font-size: 0.9rem; color: #ffd700; font-weight: bold;
+    }
+    .skill-item .skill-name .s-icon { margin-right: 6px; }
+    .skill-item .skill-desc {
+      font-size: 0.78rem; color: #a08060; margin-top: 2px;
+    }
+
+    .stats-section { position: relative; z-index: 1; }
+    .stats-section h3 {
+      font-size: 0.85rem; color: #c9a94e; margin-bottom: 8px;
+      text-align: center; letter-spacing: 3px;
+    }
+    .stat-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+    }
+    .stat-row .stat-label { font-size: 0.78rem; color: #a08060; width: 50px; flex-shrink: 0; }
+    .stat-row .stat-bar-wrap {
+      flex: 1; height: 10px; background: rgba(255,255,255,0.05);
+      border-radius: 5px; overflow: hidden;
+    }
+    .stat-row .stat-bar {
+      height: 100%; border-radius: 5px; transition: width 0.8s;
+      background: linear-gradient(90deg, #c9a94e, #ffd700);
+    }
+    .stat-row .stat-val {
+      font-size: 0.8rem; color: #ffd700; width: 28px; text-align: right;
+    }
+
+    .card-footer {
+      text-align: center; margin-top: 12px; position: relative; z-index: 1;
+    }
+    .card-footer .quote {
+      font-size: 0.9rem; color: #c9a94e; font-style: italic;
+      padding: 6px 12px; border-top: 1px solid rgba(201,169,78,0.15);
+      display: inline-block;
+    }
+    .card-footer .card-id {
+      font-size: 0.65rem; color: #604020; margin-top: 6px;
+    }
+
+    .card-actions {
+      display: flex; gap: 10px; margin-top: 16px; padding-bottom: 20px;
+    }
+    .card-actions button {
+      flex: 1; padding: 12px; border: 1px solid #c9a94e; border-radius: 10px;
+      font-size: 0.95rem; cursor: pointer; transition: all 0.2s;
+    }
+    .card-actions .btn-download {
+      background: linear-gradient(135deg, #c9a94e, #a08030);
+      color: #0a0a0a; font-weight: bold;
+    }
+    .card-actions .btn-download:active { opacity: 0.8; }
+    .card-actions .btn-retake {
+      background: transparent; color: #c9a94e;
+    }
+    .card-actions .btn-retake:active { background: rgba(201,169,78,0.1); }
+
+
+
+    /* ── Status Banner ── */
+    #statusBanner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+      background: #c9a94e; color: #0a0a0a; text-align: center;
+      padding: 8px; font-size: 0.85rem; font-weight: bold;
+      display: none;
+    }
+    #statusBanner.error { background: #8b0000; color: #fff; }
+  </style>
+</head>
+<body>
+
+<div id="statusBanner"></div>
+
+<div class="container">
+
+  <!-- ═══════ LOADING ═══════ -->
+  <div id="loadingScreen">
+    <div class="loading-deco">⚔️</div>
+    <h1>天命戰卡</h1>
+    <p>AI 臉部偵測 · 專屬守護獸生成</p>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="progress-text" id="progressText">正在載入 AI 模型...</div>
+  </div>
+
+  <!-- ═══════ CAMERA ═══════ -->
+  <div id="cameraScreen">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="cameraOverlay"></canvas>
+    <div id="faceBox"></div>
+    <div class="camera-ui">
+      <div class="hint" id="cameraHint">想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦</div>
+      <button class="btn-capture" id="btnCapture" disabled>
+        <div class="inner"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════ CARD RESULT ═══════ -->
+  <div id="cardScreen">
+    <div class="card-scroll">
+      <div id="cardDisplay"></div>
+      <div class="card-actions">
+        <button class="btn-download" id="btnDownload">⬇ 下載卡片</button>
+        <button class="btn-retake" id="btnRetake">⟳ 重新拍攝</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.6/dist/face-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+// ═══════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════
+
+const ATTRIBUTES = [
+  { id: '風', color: '#00bcd4', glow: 'rgba(0,188,212,0.3)' },
+  { id: '火', color: '#ff5722', glow: 'rgba(255,87,34,0.3)' },
+  { id: '雷', color: '#9c27b0', glow: 'rgba(156,39,176,0.3)' },
+  { id: '電', color: '#ffeb3b', glow: 'rgba(255,235,59,0.3)' },
+  { id: '冰', color: '#03a9f4', glow: 'rgba(3,169,244,0.3)' },
+  { id: '水', color: '#2196f3', glow: 'rgba(33,150,243,0.3)' },
+  { id: '土', color: '#8d6e63', glow: 'rgba(141,110,99,0.3)' },
+  { id: '光', color: '#fff9c4', glow: 'rgba(255,249,196,0.3)' },
+  { id: '暗', color: '#7e57c2', glow: 'rgba(126,87,194,0.3)' },
+  { id: '鋼', color: '#90a4ae', glow: 'rgba(144,164,174,0.3)' },
+];
+
+const ZODIAC = [
+  { name: '鼠', emoji: '🐀' }, { name: '牛', emoji: '🐂' },
+  { name: '虎', emoji: '🐅' }, { name: '兔', emoji: '🐇' },
+  { name: '龍', emoji: '🐉' }, { name: '蛇', emoji: '🐍' },
+  { name: '馬', emoji: '🐎' }, { name: '羊', emoji: '🐏' },
+  { name: '猴', emoji: '🐒' }, { name: '雞', emoji: '🐔' },
+  { name: '狗', emoji: '🐕' }, { name: '豬', emoji: '🐖' },
+];
+
+const SKILLS = {
+  smile: {
+    big:   { name: '治癒笑顏', desc: '用笑容治癒身邊所有人的心靈', icon: '☀️' },
+    small: { name: '春風拂面', desc: '溫柔的微笑讓周圍充滿平靜', icon: '🌿' },
+    none:  { name: '冰霜之心', desc: '冷靜沉著，不為外物所動',  icon: '❄️' },
+  },
+  eye: {
+    large:  { name: '洞察之眼', desc: '任何細節都逃不過你的雙眼', icon: '👁️' },
+    medium: { name: '均衡之視', desc: '能同時看見大局與細節',   icon: '⚖️' },
+    small:  { name: '專注之心', desc: '一旦鎖定目標就絕不分心', icon: '🎯' },
+  },
+  face: {
+    round:  { name: '大地守護', desc: '穩如泰山，守護身邊的人',   icon: '🛡️' },
+    oval:   { name: '流水之勢', desc: '順應變化，永不被擊倒',     icon: '🌊' },
+    square: { name: '鋼鐵意志', desc: '堅不可摧的毅力與決心',     icon: '⛰️' },
+    sharp:  { name: '疾風之刃', desc: '迅速果斷，一擊必中',       icon: '💨' },
+  },
+  brow: {
+    high:   { name: '探索之心', desc: '對世界永遠充滿好奇與熱情', icon: '🔍' },
+    normal: { name: '平靜之鏡', desc: '內心如鏡，映照萬物',       icon: '🪞' },
+    low:    { name: '集中力場', desc: '專注當下，發揮最大潛力',   icon: '⚡' },
+  },
+  tilt: {
+    left:   { name: '靈活應變', desc: '從不同角度看見解決方案',   icon: '🌀' },
+    center: { name: '正直之心', desc: '始終堅持自己的信念',       icon: '🗡️' },
+    right:  { name: '敏捷反應', desc: '比任何人都更快做出反應',   icon: '💫' },
+  },
+};
+
+const TITLE_PARTS = {
+  smile:  { big: '燦爛', small: '溫暖', none: '冷靜' },
+  eye:    { large: '洞察', medium: '均衡', small: '專注' },
+  face:   { round: '守護者', oval: '旅人', square: '戰士', sharp: '俠客' },
+};
+
+const QUOTES = [
+  '你就是全場最亮的小太陽！',
+  '每個人都擁有獨一無二的力量！',
+  '你的笑容就是最強的魔法！',
+  '守護身邊的人，就是最大的勇氣！',
+  '用心觀察，世界會更美好！',
+  '冷靜思考，就能找到答案！',
+  '做自己，就是最棒的超能力！',
+  '你的專注力，比鑽石還要閃亮！',
+];
+
+const STAT_LABELS = [
+  { id: 'smilePower', label: '笑容力' },
+  { id: 'observePower', label: '觀察力' },
+  { id: 'guardPower', label: '守護力' },
+  { id: 'focusPower', label: '集中力' },
+];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+
+let currentFeatures = null;
+let currentCard = null;
+let detectionInterval = null;
+let videoStream = null;
+let modelsLoaded = false;
+
+// ═══════════════════════════════════════════
+//  DOM refs
+// ═══════════════════════════════════════════
+
+const $ = id => document.getElementById(id);
+const loadingScreen = $('loadingScreen');
+const cameraScreen = $('cameraScreen');
+const cardScreen = $('cardScreen');
+const video = $('video');
+const overlay = $('cameraOverlay');
+const faceBox = $('faceBox');
+const btnCapture = $('btnCapture');
+const cameraHint = $('cameraHint');
+const cardDisplay = $('cardDisplay');
+const progressBar = $('progressBar');
+const progressText = $('progressText');
+const statusBanner = $('statusBanner');
+
+// ═══════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════
+
+function showStatus(msg, isError) {
+  statusBanner.textContent = msg;
+  statusBanner.className = isError ? 'error' : '';
+  statusBanner.style.display = 'block';
+  clearTimeout(statusBanner._timer);
+  statusBanner._timer = setTimeout(() => { statusBanner.style.display = 'none'; }, 4000);
+}
+
+function setProgress(pct, text) {
+  progressBar.style.width = pct + '%';
+  if (text) progressText.textContent = text;
+}
+
+function shuffle(arr) { const a = [...arr]; for (let i = a.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+
+function distance(p1, p2) {
+  return Math.sqrt((p1.x-p2.x)**2 + (p1.y-p2.y)**2);
+}
+
+// ═══════════════════════════════════════════
+//  LANDMARK-BASED FEATURE EXTRACTION
+// ═══════════════════════════════════════════
+
+function extractFeatures(detection) {
+  const expr = detection.expressions;
+  const lm = detection.landmarks;
+
+  // Smile
+  const happy = expr.happy || 0;
+  let smileLevel;
+  if (happy > 0.6) smileLevel = 'big';
+  else if (happy > 0.2) smileLevel = 'small';
+  else smileLevel = 'none';
+
+  // Eye size – average EAR of both eyes
+  const leftEye = lm.getLeftEye();
+  const rightEye = lm.getRightEye();
+  const earLeft = eyeAspectRatio(leftEye);
+  const earRight = eyeAspectRatio(rightEye);
+  const ear = (earLeft + earRight) / 2;
+  let eyeSize;
+  if (ear > 0.28) eyeSize = 'large';
+  else if (ear > 0.22) eyeSize = 'medium';
+  else eyeSize = 'small';
+
+  // Face shape – width/height ratio
+  const jaw = lm.getJawOutline();
+  const faceW = distance(jaw[0], jaw[16]);
+  const noseBridge = lm.getNose();
+  const eyeMidY = (leftEye[1].y + rightEye[1].y + leftEye[4].y + rightEye[4].y) / 4;
+  const chinY = jaw[8].y;
+  const faceH = chinY - eyeMidY;
+  const ratio = faceW / faceH;
+  let faceShape;
+  if (ratio > 0.88) faceShape = 'round';
+  else if (ratio > 0.78) faceShape = 'oval';
+  else if (ratio > 0.70) faceShape = 'square';
+  else faceShape = 'sharp';
+
+  // Eyebrow position
+  const leftBrow = lm.getLeftEyeBrow();
+  const leftEyeY = (leftEye[1].y + leftEye[4].y) / 2;
+  const browY = leftBrow.reduce((s, p) => s + p.y, 0) / leftBrow.length;
+  const browDist = leftEyeY - browY;
+  const normDist = browDist / faceH;
+  let browPos;
+  if (normDist > 0.12) browPos = 'high';
+  else if (normDist > 0.06) browPos = 'normal';
+  else browPos = 'low';
+
+  // Head tilt
+  const leftEyeCenter = { x: (leftEye[0].x + leftEye[3].x) / 2, y: (leftEye[1].y + leftEye[4].y) / 2 };
+  const rightEyeCenter = { x: (rightEye[0].x + rightEye[3].x) / 2, y: (rightEye[1].y + rightEye[4].y) / 2 };
+  const angle = Math.atan2(rightEyeCenter.y - leftEyeCenter.y, rightEyeCenter.x - leftEyeCenter.x) * 180 / Math.PI;
+  let tilt;
+  if (angle < -5) tilt = 'left';
+  else if (angle > 5) tilt = 'right';
+  else tilt = 'center';
+
+  return { smileLevel, eyeSize, faceShape, browPos, tilt, raw: { happy, ear, ratio, normDist, angle } };
+}
+
+function eyeAspectRatio(eye) {
+  const h1 = distance(eye[1], eye[5]);
+  const h2 = distance(eye[2], eye[4]);
+  const w = distance(eye[0], eye[3]);
+  return (h1 + h2) / (2 * w);
+}
+
+// ═══════════════════════════════════════════
+//  CARD GENERATION
+// ═══════════════════════════════════════════
+
+function generateCard(features) {
+  const { smileLevel, eyeSize, faceShape, browPos, tilt } = features;
+
+  // ── Attribute scoring (10 types) ──
+  const score = {};
+  ATTRIBUTES.forEach(a => score[a.id] = 0);
+
+  // Face shape
+  const faceAttr = { round: '土', oval: '水', square: '鋼', sharp: '風' };
+  if (faceAttr[faceShape]) score[faceAttr[faceShape]] += 3;
+
+  // Smile
+  if (smileLevel === 'big') { score['火'] += 2; score['光'] += 3; }
+  else if (smileLevel === 'small') { score['水'] += 2; score['風'] += 1; }
+  else { score['暗'] += 2; score['冰'] += 2; }
+
+  // Head tilt
+  if (tilt === 'left') score['風'] += 2;
+  else if (tilt === 'center') { score['土'] += 1; score['鋼'] += 1; }
+  else { score['雷'] += 2; score['電'] += 2; }
+
+  // Eye size
+  if (eyeSize === 'large') { score['光'] += 2; score['水'] += 1; }
+  else if (eyeSize === 'small') { score['暗'] += 2; score['鋼'] += 1; }
+
+  // Brow
+  if (browPos === 'high') score['雷'] += 2;
+  else if (browPos === 'low') { score['土'] += 1; score['鋼'] += 1; }
+
+  // Random bonus to ensure variety
+  const randomAttr = pick(ATTRIBUTES).id;
+  score[randomAttr] += 0.5;
+
+  const sorted = Object.entries(score).sort((a, b) => b[1] - a[1]);
+  const primaryAttr = sorted[0][0];
+  const secondaryAttr = sorted[1][0];
+
+  const attrObj = ATTRIBUTES.find(a => a.id === primaryAttr);
+
+  // ── Zodiac ──
+  const zodiac = pick(ZODIAC);
+
+  // ── Skills ──
+  const skill1 = SKILLS.smile[smileLevel] || SKILLS.smile.big;
+  const skill2 = SKILLS.eye[eyeSize] || SKILLS.eye.large;
+  const skill3 = SKILLS.face[faceShape] || SKILLS.face.round;
+
+  // ── Title ──
+  const titleAdj = TITLE_PARTS.smile[smileLevel] || '燦爛';
+  const titleMid = TITLE_PARTS.eye[eyeSize] || '洞察';
+  const titleSuffix = TITLE_PARTS.face[faceShape] || '守護者';
+  const title = `${titleAdj}的${titleMid}${titleSuffix}`;
+
+  // ── Stats ──
+  const smilePower = Math.round(50 + (features.raw ? features.raw.happy * 50 : 40));
+  const observePower = Math.round(50 + (features.raw && features.raw.ear ? (1 - features.raw.ear) * 80 : 35));
+  const guardPower = Math.round(50 + (features.raw && features.raw.ratio ? (features.raw.ratio - 0.6) * 100 : 35));
+  const focusPower = Math.round(50 + (features.raw && features.raw.normDist ? (0.15 - features.raw.normDist) * 200 : 35));
+
+  const stats = [clamp(smilePower, 10, 99), clamp(observePower, 10, 99), clamp(guardPower, 10, 99), clamp(focusPower, 10, 99)];
+
+  // ── Quote ──
+  const quote = pick(QUOTES);
+
+  return {
+    title,
+    attribute: primaryAttr,
+    attributeColor: attrObj.color,
+    attributeGlow: attrObj.glow,
+    secondaryAttr,
+    zodiac,
+    skills: [skill1, skill2, skill3],
+    stats,
+    quote,
+    id: Date.now().toString(36).toUpperCase(),
+    features,
+  };
+}
+
+// ═══════════════════════════════════════════
+//  RENDER CARD
+// ═══════════════════════════════════════════
+
+function renderCard(card) {
+  const s = card.stats;
+  const attrColor = card.attributeColor;
+  const glow = card.attributeGlow;
+
+  cardDisplay.innerHTML = `
+    <div class="card-header">
+      <div class="title-icon">⭐</div>
+      <h2>${card.title}</h2>
+      <div class="subtitle">AI 天命戰卡 · 命定之獸</div>
+    </div>
+    <div class="card-divider"></div>
+    <div class="card-body">
+      <div class="zodiac-medallion" style="border-color:${attrColor};box-shadow:0 0 20px ${glow},inset 0 0 30px rgba(0,0,0,0.5);">
+        <div class="armor-deco" style="border-color:${attrColor};box-shadow:inset 0 0 10px ${glow};"></div>
+        <span class="medallion-corner tl">⚔</span>
+        <span class="medallion-corner tr">⚔</span>
+        <span class="medallion-corner bl">⚔</span>
+        <span class="medallion-corner br">⚔</span>
+        <span class="zodiac-emoji">${card.zodiac.emoji}</span>
+        <span class="zodiac-label">天${card.zodiac.name}將軍</span>
+      </div>
+      <div class="card-info">
+        <div class="info-row"><span class="info-label">稱號</span><span class="info-value">${card.title}</span></div>
+        <div class="info-row">
+          <span class="info-label">屬 性</span>
+          <span class="info-value"><span class="attr-badge" style="border-color:${attrColor};color:${attrColor};">${card.attribute}</span></span>
+        </div>
+        <div class="info-row"><span class="info-label">守護獸</span><span class="info-value">天${card.zodiac.name}將軍</span></div>
+        <div class="info-row"><span class="info-label">潛屬性</span><span class="info-value" style="color:#a08060;font-size:0.85rem;">${card.secondaryAttr}</span></div>
+      </div>
+    </div>
+    <div class="card-divider"></div>
+    <div class="skills-section">
+      <h3>✦ 專 屬 技 能 ✦</h3>
+      ${card.skills.map(s => `
+        <div class="skill-item" style="border-color:${attrColor}33;">
+          <div class="skill-name"><span class="s-icon">${s.icon}</span>${s.name}</div>
+          <div class="skill-desc">${s.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="card-divider"></div>
+    <div class="stats-section">
+      <h3>✦ 能 力 數 值 ✦</h3>
+      ${STAT_LABELS.map((l, i) => `
+        <div class="stat-row">
+          <span class="stat-label">${l.label}</span>
+          <div class="stat-bar-wrap"><div class="stat-bar" style="width:${s[i]}%;background:linear-gradient(90deg,${attrColor},${attrColor}cc);"></div></div>
+          <span class="stat-val">${s[i]}</span>
+        </div>
+      `).join('')}
+    </div>
+    <div class="card-footer">
+      <div class="quote" style="color:${attrColor};">「${card.quote}」</div>
+      <div class="card-id">NO. ${card.id}</div>
+    </div>
+  `;
+
+  currentCard = card;
+}
+
+// ═══════════════════════════════════════════
+//  DOWNLOAD
+// ═══════════════════════════════════════════
+
+async function downloadCard() {
+  if (!currentCard) return;
+  if (typeof html2canvas === 'undefined') {
+    showStatus('下載模組尚未載入，請稍後重試', true);
+    return;
+  }
+  try {
+    const canvas = await html2canvas(cardDisplay, {
+      scale: 3,
+      backgroundColor: '#0a0a0a',
+      useCORS: true,
+      logging: false,
+    });
+    const link = document.createElement('a');
+    link.download = `天命戰卡_${currentCard.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (e) {
+    showStatus('下載失敗，請嘗試截圖', true);
+  }
+}
+
+// ═══════════════════════════════════════════
+//  CAMERA & DETECTION
+// ═══════════════════════════════════════════
+
+async function startCamera() {
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false,
+    });
+    video.srcObject = videoStream;
+    await video.play();
+
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+
+    cameraScreen.style.display = 'block';
+    loadingScreen.style.display = 'none';
+    btnCapture.disabled = false;
+
+    startDetectionLoop();
+  } catch (e) {
+    loadingScreen.style.display = 'none';
+    showStatus('準備為你揭開命運...', false);
+    setTimeout(showFallbackCard, 800);
+  }
+}
+
+function startDetectionLoop() {
+  if (detectionInterval) clearInterval(detectionInterval);
+
+  detectionInterval = setInterval(async () => {
+    if (!modelsLoaded || !video.videoWidth) return;
+    try {
+      const detections = await faceapi
+        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320 }))
+        .withFaceLandmarks()
+        .withFaceExpressions();
+
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+      if (detections.length > 0) {
+        const det = detections[0];
+        const box = det.detection.box;
+        const scaleX = overlay.width / video.videoWidth;
+        const scaleY = overlay.height / video.videoHeight;
+
+        // Draw face box
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = 'rgba(255,215,0,0.3)';
+        ctx.shadowBlur = 10;
+        ctx.strokeRect(box.x * scaleX, box.y * scaleY, box.width * scaleX, box.height * scaleY);
+        ctx.shadowBlur = 0;
+
+        cameraHint.innerHTML = '✨ 感受到你的自信了！<br>按下按鈕，揭開你的天命戰卡 ✦';
+        btnCapture.disabled = false;
+
+        // Store latest features
+        currentFeatures = extractFeatures(det);
+      } else {
+        cameraHint.innerHTML = '想了解你的天命內容嗎？<br>請用你最有自信的表情看著鏡頭 ✦';
+        btnCapture.disabled = true;
+      }
+    } catch (e) {
+      // silent
+    }
+  }, 500);
+}
+
+function captureCard() {
+  if (!currentFeatures) {
+    showStatus('尚未偵測到臉部，請面對鏡頭', true);
+    return;
+  }
+  const card = generateCard(currentFeatures);
+  showCardScreen(card);
+}
+
+function showCardScreen(card) {
+  renderCard(card);
+  stopCamera();
+  cameraScreen.style.display = 'none';
+  cardScreen.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════
+//  RANDOM FALLBACK (camera unavailable)
+// ═══════════════════════════════════════════
+
+function generateRandomFeatures() {
+  return {
+    smileLevel: pick(['big', 'small', 'none']),
+    eyeSize: pick(['large', 'medium', 'small']),
+    faceShape: pick(['round', 'oval', 'square', 'sharp']),
+    browPos: pick(['high', 'normal', 'low']),
+    tilt: pick(['left', 'center', 'right']),
+    raw: null
+  };
+}
+
+function showFallbackCard() {
+  const features = generateRandomFeatures();
+  const card = generateCard(features);
+  renderCard(card);
+  cameraScreen.style.display = 'none';
+  cardScreen.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════
+//  STOP CAMERA
+// ═══════════════════════════════════════════
+
+function stopCamera() {
+  if (detectionInterval) { clearInterval(detectionInterval); detectionInterval = null; }
+  if (videoStream) {
+    videoStream.getTracks().forEach(t => t.stop());
+    videoStream = null;
+  }
+  video.srcObject = null;
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+
+async function init() {
+  setProgress(5, '正在初始化 AI 引擎...');
+
+  try {
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.6/model/';
+
+    setProgress(15, '載入臉部偵測模型...');
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+    setProgress(45, '載入臉部特徵點模型...');
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+    setProgress(70, '載入表情辨識模型...');
+    await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+    setProgress(90, 'AI 模型載入完成！');
+
+    modelsLoaded = true;
+    setProgress(100, 'AI 模型載入完成！');
+    setTimeout(startCamera, 300);
+  } catch (e) {
+    setProgress(100, '準備為你揭開命運...');
+    setTimeout(() => {
+      loadingScreen.style.display = 'none';
+      showFallbackCard();
+    }, 500);
+  }
+}
+
+// ═══════════════════════════════════════════
+//  EVENTS
+// ═══════════════════════════════════════════
+
+btnCapture.addEventListener('click', captureCard);
+$('btnDownload').addEventListener('click', downloadCard);
+
+$('btnRetake').addEventListener('click', () => {
+  cardScreen.style.display = 'none';
+  if (modelsLoaded) {
+    startCamera();
+  } else {
+    loadingScreen.style.display = 'block';
+    setProgress(0, '重新載入中...');
+    init();
+  }
+});
+
+// Start
+init();
+</script>
+</body>
+</html>
