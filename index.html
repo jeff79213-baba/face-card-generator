@@ -780,12 +780,13 @@ async function startCamera() {
     overlay.width = video.videoWidth || 640;
     overlay.height = video.videoHeight || 480;
 
+    welcomeScreen.style.display = 'none';
     cameraScreen.style.display = 'block';
-    loadingScreen.style.display = 'none';
     btnCapture.disabled = false;
 
     startDetectionLoop();
   } catch (e) {
+    welcomeScreen.style.display = 'none';
     loadingScreen.style.display = 'none';
     showStatus('準備為你揭開命運...', false);
     setTimeout(showFallbackCard, 800);
