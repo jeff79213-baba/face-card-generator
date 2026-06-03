@@ -126,140 +126,187 @@
     .card-scroll::-webkit-scrollbar { width: 3px; }
     .card-scroll::-webkit-scrollbar-thumb { background: #c9a94e; border-radius: 2px; }
 
+    .card-divider {
+      height: 1px; background: linear-gradient(90deg, transparent, var(--attr-color, #c9a94e), transparent);
+      margin: 14px 0; position: relative; z-index: 1;
+    }
+
     /* ── The Card ── */
+    .card-glow {
+      position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+      background: conic-gradient(from 0deg, transparent, var(--attr-glow), transparent, var(--attr-glow), transparent);
+      opacity: 0.08; animation: spin 8s linear infinite; pointer-events: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     #cardDisplay {
-      background: linear-gradient(145deg, #1e1208, #2a1a0a, #1e1208);
-      border: 2px solid #c9a94e;
-      border-radius: 16px;
-      padding: 20px 18px;
+      background: linear-gradient(145deg, #1a0e04, #2a1a0a, #1a0e04);
+      border: 2px solid var(--attr-color, #c9a94e);
+      border-radius: 18px;
+      padding: 24px 20px;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 0 40px rgba(201,169,78,0.15);
+      box-shadow: 0 0 50px var(--attr-glow, rgba(201,169,78,0.15)), inset 0 0 60px rgba(0,0,0,0.6);
     }
     #cardDisplay::before {
       content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: repeating-linear-gradient(
-        0deg, transparent, transparent 40px,
-        rgba(201,169,78,0.02) 40px, rgba(201,169,78,0.02) 41px
-      );
+      background:
+        repeating-linear-gradient(0deg, transparent, transparent 38px, rgba(201,169,78,0.03) 38px, rgba(201,169,78,0.03) 39px),
+        radial-gradient(ellipse at 50% 0%, rgba(201,169,78,0.06), transparent 70%);
       pointer-events: none;
     }
+    #cardDisplay::after {
+      content: '✦ ✦ ✦'; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      font-size: 0.5rem; color: var(--attr-color, #c9a94e); opacity: 0.3;
+      letter-spacing: 12px; pointer-events: none;
+    }
+
+    .card-corner {
+      position: absolute; width: 28px; height: 28px;
+      border-color: var(--attr-color, #c9a94e); opacity: 0.5;
+    }
+    .card-corner.tl { top: 6px; left: 6px; border-top: 2px solid; border-left: 2px solid; border-radius: 4px 0 0 0; }
+    .card-corner.tr { top: 6px; right: 6px; border-top: 2px solid; border-right: 2px solid; border-radius: 0 4px 0 0; }
+    .card-corner.bl { bottom: 6px; left: 6px; border-bottom: 2px solid; border-left: 2px solid; border-radius: 0 0 0 4px; }
+    .card-corner.br { bottom: 6px; right: 6px; border-bottom: 2px solid; border-right: 2px solid; border-radius: 0 0 4px 0; }
 
     .card-header {
       text-align: center; position: relative; z-index: 1;
+      padding-bottom: 2px;
     }
-    .card-header .title-icon { font-size: 1.4rem; }
+    .card-header .title-icon { font-size: 1.2rem; opacity: 0.7; }
     .card-header h2 {
-      font-size: 1.5rem; color: #ffd700; margin: 4px 0 2px;
-      text-shadow: 0 0 15px rgba(255,215,0,0.3);
-      letter-spacing: 2px;
+      font-size: 1.6rem; color: var(--attr-color, #ffd700); margin: 6px 0 2px;
+      text-shadow: 0 0 20px var(--attr-glow, rgba(255,215,0,0.3));
+      letter-spacing: 3px;
     }
     .card-header .subtitle {
-      font-size: 0.85rem; color: #c9a94e; opacity: 0.7;
+      font-size: 0.8rem; color: var(--attr-color, #c9a94e); opacity: 0.6;
+      letter-spacing: 4px; text-transform: uppercase;
     }
-
-    .card-divider {
-      height: 1px; background: linear-gradient(90deg, transparent, #c9a94e, transparent);
-      margin: 14px 0; position: relative; z-index: 1;
+    .card-header .aura-line {
+      width: 60%; height: 1px; margin: 10px auto 0;
+      background: linear-gradient(90deg, transparent, var(--attr-color, #c9a94e), transparent);
     }
 
     .card-body {
       display: flex; gap: 14px; position: relative; z-index: 1;
+      margin-top: 12px;
     }
     .zodiac-medallion {
-      flex-shrink: 0; width: 100px; height: 100px;
+      flex-shrink: 0; width: 105px; height: 105px;
       border-radius: 50%;
-      border: 3px solid #c9a94e;
-      background: radial-gradient(circle at 35% 35%, #3a2a0a, #1a0a00);
+      border: 3px solid var(--attr-color, #c9a94e);
+      background: radial-gradient(circle at 35% 35%, #3a2a0a, #0d0700);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      box-shadow: 0 0 20px rgba(201,169,78,0.2), inset 0 0 30px rgba(0,0,0,0.5);
+      box-shadow: 0 0 25px var(--attr-glow, rgba(201,169,78,0.2)), inset 0 0 30px rgba(0,0,0,0.6);
       position: relative;
     }
-    .zodiac-medallion .zodiac-emoji { font-size: 2.6rem; line-height: 1; }
+    .zodiac-medallion .pulse-ring {
+      position: absolute; width: 100%; height: 100%; border-radius: 50%;
+      border: 2px solid var(--attr-color, #c9a94e);
+      animation: pulse-ring 2s ease-out infinite; opacity: 0;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .zodiac-medallion .zodiac-emoji { font-size: 2.8rem; line-height: 1; filter: drop-shadow(0 0 6px var(--attr-glow)); }
     .zodiac-medallion .zodiac-label {
-      font-size: 0.65rem; color: #c9a94e; margin-top: 2px;
-      letter-spacing: 1px;
+      font-size: 0.6rem; color: var(--attr-color, #c9a94e); margin-top: 2px;
+      letter-spacing: 2px; font-weight: bold;
     }
     .zodiac-medallion .armor-deco {
       position: absolute; width: 100%; height: 100%; top: 0; left: 0;
       border-radius: 50%;
-      border: 1px solid rgba(201,169,78,0.2);
-      box-shadow: inset 0 0 10px rgba(201,169,78,0.1);
+      border: 1px solid var(--attr-color, #c9a94e); opacity: 0.2;
+      box-shadow: inset 0 0 15px var(--attr-glow);
     }
-    .medallion-corner {
-      position: absolute; font-size: 0.8rem;
-      text-shadow: 0 0 6px rgba(201,169,78,0.5);
-    }
-    .medallion-corner.tl { top: -2px; left: 6px; }
-    .medallion-corner.tr { top: -2px; right: 6px; }
-    .medallion-corner.bl { bottom: -2px; left: 6px; }
-    .medallion-corner.br { bottom: -2px; right: 6px; }
 
     .card-info {
       flex: 1; min-width: 0;
+      display: flex; flex-direction: column; justify-content: center;
     }
     .card-info .info-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 4px 0;
+      padding: 3px 0; border-bottom: 1px solid rgba(201,169,78,0.06);
     }
-    .card-info .info-label { font-size: 0.8rem; color: #a08060; }
+    .card-info .info-row:last-child { border-bottom: none; }
+    .card-info .info-label { font-size: 0.75rem; color: #a08060; letter-spacing: 1px; }
     .card-info .info-value {
-      font-size: 0.95rem; color: #ffd700; font-weight: bold;
-    }
-    .card-info .info-value .attr-badge {
-      display: inline-block; padding: 1px 10px; border-radius: 10px;
-      font-size: 0.85rem; background: rgba(201,169,78,0.2);
-      border: 1px solid rgba(201,169,78,0.3);
-    }
-
-    .skills-section { position: relative; z-index: 1; }
-    .skills-section h3 {
-      font-size: 0.85rem; color: #c9a94e; margin-bottom: 8px;
-      text-align: center; letter-spacing: 3px;
-    }
-    .skill-item {
-      background: rgba(201,169,78,0.05); border: 1px solid rgba(201,169,78,0.1);
-      border-radius: 8px; padding: 8px 12px; margin-bottom: 6px;
-    }
-    .skill-item .skill-name {
       font-size: 0.9rem; color: #ffd700; font-weight: bold;
     }
-    .skill-item .skill-name .s-icon { margin-right: 6px; }
-    .skill-item .skill-desc {
-      font-size: 0.78rem; color: #a08060; margin-top: 2px;
+    .card-info .info-value .attr-badge {
+      display: inline-block; padding: 1px 12px; border-radius: 12px;
+      font-size: 0.85rem; background: rgba(201,169,78,0.15);
+      border: 1px solid var(--attr-color, #c9a94e);
+      color: var(--attr-color, #ffd700); font-weight: bold;
+      text-shadow: 0 0 8px var(--attr-glow);
     }
 
-    .stats-section { position: relative; z-index: 1; }
+    .skills-section { position: relative; z-index: 1; margin-top: 6px; }
+    .skills-section h3 {
+      font-size: 0.8rem; color: var(--attr-color, #c9a94e); margin-bottom: 8px;
+      text-align: center; letter-spacing: 4px; opacity: 0.8;
+    }
+    .skill-item {
+      display: flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, rgba(201,169,78,0.08), transparent);
+      border: 1px solid rgba(201,169,78,0.15);
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 6px;
+    }
+    .skill-item .s-icon-wrap {
+      flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(201,169,78,0.1); border: 1px solid rgba(201,169,78,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem;
+    }
+    .skill-item .skill-name {
+      font-size: 0.85rem; color: #ffd700; font-weight: bold; display: block;
+    }
+    .skill-item .skill-desc {
+      font-size: 0.72rem; color: #a08060; margin-top: 1px; display: block;
+    }
+
+    .stats-section { position: relative; z-index: 1; margin-top: 4px; }
     .stats-section h3 {
-      font-size: 0.85rem; color: #c9a94e; margin-bottom: 8px;
-      text-align: center; letter-spacing: 3px;
+      font-size: 0.8rem; color: var(--attr-color, #c9a94e); margin-bottom: 8px;
+      text-align: center; letter-spacing: 4px; opacity: 0.8;
     }
     .stat-row {
-      display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+      display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
     }
-    .stat-row .stat-label { font-size: 0.78rem; color: #a08060; width: 50px; flex-shrink: 0; }
+    .stat-row .stat-label {
+      font-size: 0.72rem; color: #a08060; width: 44px; flex-shrink: 0;
+      letter-spacing: 1px;
+    }
     .stat-row .stat-bar-wrap {
-      flex: 1; height: 10px; background: rgba(255,255,255,0.05);
-      border-radius: 5px; overflow: hidden;
+      flex: 1; height: 12px; background: rgba(0,0,0,0.4);
+      border-radius: 6px; overflow: hidden;
+      border: 1px solid rgba(201,169,78,0.1);
     }
     .stat-row .stat-bar {
-      height: 100%; border-radius: 5px; transition: width 0.8s;
-      background: linear-gradient(90deg, #c9a94e, #ffd700);
+      height: 100%; border-radius: 6px; transition: width 1s ease;
+      background: linear-gradient(90deg, var(--attr-color, #c9a94e), #ffd700);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
     }
     .stat-row .stat-val {
-      font-size: 0.8rem; color: #ffd700; width: 28px; text-align: right;
+      font-size: 0.8rem; color: #ffd700; width: 26px; text-align: right;
+      font-weight: bold;
     }
 
     .card-footer {
-      text-align: center; margin-top: 12px; position: relative; z-index: 1;
+      text-align: center; margin-top: 14px; position: relative; z-index: 1;
     }
     .card-footer .quote {
-      font-size: 0.9rem; color: #c9a94e; font-style: italic;
-      padding: 6px 12px; border-top: 1px solid rgba(201,169,78,0.15);
-      display: inline-block;
+      font-size: 0.88rem; color: var(--attr-color, #c9a94e); font-style: italic;
+      padding: 10px 16px; border-top: 1px solid rgba(201,169,78,0.12);
+      border-bottom: 1px solid rgba(201,169,78,0.12);
+      display: inline-block; line-height: 1.5;
     }
     .card-footer .card-id {
-      font-size: 0.65rem; color: #604020; margin-top: 6px;
+      font-size: 0.6rem; color: #604020; margin-top: 8px;
+      letter-spacing: 2px;
     }
 
     .card-actions {
@@ -638,22 +685,30 @@ function renderCard(card) {
   const attrColor = card.attributeColor;
   const glow = card.attributeGlow;
 
+  // Set CSS variables on the card container
+  cardDisplay.style.setProperty('--attr-color', attrColor);
+  cardDisplay.style.setProperty('--attr-glow', glow);
+
   cardDisplay.innerHTML = `
+    <div class="card-glow"></div>
+    <div class="card-corner tl"></div>
+    <div class="card-corner tr"></div>
+    <div class="card-corner bl"></div>
+    <div class="card-corner br"></div>
+
     <div class="card-header">
       <div class="title-icon">⭐</div>
       <h2>${card.title}</h2>
       <div class="subtitle">AI 天命戰卡 · 命定之獸</div>
+      <div class="aura-line"></div>
     </div>
-    <div class="card-divider"></div>
+
     <div class="card-body">
-      <div class="zodiac-medallion" style="border-color:${attrColor};box-shadow:0 0 20px ${glow},inset 0 0 30px rgba(0,0,0,0.5);">
-        <div class="armor-deco" style="border-color:${attrColor};box-shadow:inset 0 0 10px ${glow};"></div>
-        <span class="medallion-corner tl">⚔</span>
-        <span class="medallion-corner tr">⚔</span>
-        <span class="medallion-corner bl">⚔</span>
-        <span class="medallion-corner br">⚔</span>
+      <div class="zodiac-medallion" style="border-color:${attrColor};box-shadow:0 0 25px ${glow},inset 0 0 30px rgba(0,0,0,0.6);">
+        <div class="pulse-ring" style="border-color:${attrColor};"></div>
+        <div class="armor-deco" style="border-color:${attrColor};box-shadow:inset 0 0 15px ${glow};"></div>
         <span class="zodiac-emoji">${card.zodiac.emoji}</span>
-        <span class="zodiac-label">天${card.zodiac.name}將軍</span>
+        <span class="zodiac-label">${card.zodiac.name}</span>
       </div>
       <div class="card-info">
         <div class="info-row"><span class="info-label">稱號</span><span class="info-value">${card.title}</span></div>
@@ -661,31 +716,39 @@ function renderCard(card) {
           <span class="info-label">屬 性</span>
           <span class="info-value"><span class="attr-badge" style="border-color:${attrColor};color:${attrColor};">${card.attribute}</span></span>
         </div>
-        <div class="info-row"><span class="info-label">守護獸</span><span class="info-value">天${card.zodiac.name}將軍</span></div>
+        <div class="info-row"><span class="info-label">守護獸</span><span class="info-value">${card.zodiac.emoji} 天${card.zodiac.name}</span></div>
         <div class="info-row"><span class="info-label">潛屬性</span><span class="info-value" style="color:#a08060;font-size:0.85rem;">${card.secondaryAttr}</span></div>
       </div>
     </div>
+
     <div class="card-divider"></div>
+
     <div class="skills-section">
       <h3>✦ 專 屬 技 能 ✦</h3>
-      ${card.skills.map(s => `
-        <div class="skill-item" style="border-color:${attrColor}33;">
-          <div class="skill-name"><span class="s-icon">${s.icon}</span>${s.name}</div>
-          <div class="skill-desc">${s.desc}</div>
+      ${card.skills.map(sk => `
+        <div class="skill-item" style="border-color:${attrColor}44;">
+          <div class="s-icon-wrap" style="border-color:${attrColor}44;">${sk.icon}</div>
+          <div>
+            <span class="skill-name">${sk.name}</span>
+            <span class="skill-desc">${sk.desc}</span>
+          </div>
         </div>
       `).join('')}
     </div>
+
     <div class="card-divider"></div>
+
     <div class="stats-section">
       <h3>✦ 能 力 數 值 ✦</h3>
       ${STAT_LABELS.map((l, i) => `
         <div class="stat-row">
           <span class="stat-label">${l.label}</span>
-          <div class="stat-bar-wrap"><div class="stat-bar" style="width:${s[i]}%;background:linear-gradient(90deg,${attrColor},${attrColor}cc);"></div></div>
+          <div class="stat-bar-wrap"><div class="stat-bar" style="width:${s[i]}%;background:linear-gradient(90deg,${attrColor},#ffd700);"></div></div>
           <span class="stat-val">${s[i]}</span>
         </div>
       `).join('')}
     </div>
+
     <div class="card-footer">
       <div class="quote" style="color:${attrColor};">「${card.quote}」</div>
       <div class="card-id">NO. ${card.id}</div>
