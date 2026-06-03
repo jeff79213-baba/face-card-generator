@@ -77,6 +77,17 @@
     }
     #welcomeScreen .btn-start:active { transform: scale(0.95); }
     #welcomeScreen .btn-start:hover { box-shadow: 0 0 40px rgba(201,169,78,0.4); }
+    #welcomeScreen .webview-warning {
+      display: none; margin-top: 20px; padding: 12px 16px;
+      background: rgba(139,0,0,0.15); border: 1px solid #8b0000;
+      border-radius: 10px; color: #ff6b6b; font-size: 0.85rem;
+      line-height: 1.6; max-width: 320px;
+    }
+    #welcomeScreen .webview-warning .btn-copy-link {
+      display: inline-block; margin-top: 10px; padding: 8px 20px;
+      background: #8b0000; color: #fff; border: none; border-radius: 6px;
+      font-size: 0.85rem; cursor: pointer;
+    }
 
     /* ── Photo ── */
     #photoScreen {
@@ -360,6 +371,11 @@
     <div class="welcome-question">你想要了解你的天命嗎？</div>
     <div class="welcome-sub">AI 將透過你的面容，洞悉你隱藏的力量<br>為你召喚專屬的守護獸</div>
     <button class="btn-start" id="btnStart">我準備好了</button>
+    <div class="webview-warning" id="webviewWarning">
+      ⚠️ 你正在使用 App 內建瀏覽器，可能無法使用相機拍照。<br>
+      <button class="btn-copy-link" id="btnCopyLink">📋 複製連結</button>
+      <span style="font-size:0.75rem;display:block;margin-top:6px;">複製後到 Safari/Chrome 開啟</span>
+    </div>
   </div>
 
   <!-- ═══════ PHOTO ═══════ -->
@@ -493,6 +509,8 @@ const photoStatus = $('photoStatus');
 const btnConfirmPhoto = $('btnConfirmPhoto');
 const btnRetakePhoto = $('btnRetakePhoto');
 const btnStart = $('btnStart');
+const btnCopyLink = $('btnCopyLink');
+const webviewWarning = $('webviewWarning');
 const cardDisplay = $('cardDisplay');
 const progressBar = $('progressBar');
 const progressText = $('progressText');
@@ -876,6 +894,12 @@ function showFallbackCard() {
 function showWelcomeScreen() {
   loadingScreen.style.display = 'none';
   welcomeScreen.style.display = 'flex';
+  // Detect in-app browser (Telegram, LINE, FB, etc.)
+  const ua = navigator.userAgent || '';
+  const isWebView = /Telegram|FBAN|FBAV|Instagram|Line\//i.test(ua);
+  if (isWebView) {
+    webviewWarning.style.display = 'block';
+  }
 }
 
 // ═══════════════════════════════════════════
@@ -916,6 +940,12 @@ photoInput.addEventListener('change', onPhotoTaken);
 btnConfirmPhoto.addEventListener('click', proceedToCard);
 btnRetakePhoto.addEventListener('click', retakePhoto);
 btnStart.addEventListener('click', openCamera);
+btnCopyLink.addEventListener('click', () => {
+  navigator.clipboard.writeText(location.href).then(() => {
+    btnCopyLink.textContent = '✅ 已複製！';
+    setTimeout(() => { btnCopyLink.textContent = '📋 複製連結'; }, 2000);
+  });
+});
 $('btnDownload').addEventListener('click', downloadCard);
 
 $('btnRetake').addEventListener('click', () => {
